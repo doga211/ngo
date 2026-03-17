@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>NGO Super Platform V2</title>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+
+body{
+font-family:Arial;
+margin:0;
+background:#f2f4f7;
+}
+
+header{
+background:#0d47a1;
+color:white;
+padding:15px;
+font-size:20px;
+}
+
+.container{
+display:flex;
+height:100vh;
+}
+
+.sidebar{
+width:220px;
+background:#1a237e;
+color:white;
+padding:10px;
+overflow:auto;
+}
+
+.sidebar button{
+width:100%;
+margin:4px 0;
+padding:10px;
+border:none;
+background:#3949ab;
+color:white;
+cursor:pointer;
+}
+
+.sidebar button:hover{
+background:#5c6bc0;
+}
+
+.main{
+flex:1;
+padding:20px;
+overflow:auto;
+}
+
+.card{
+background:white;
+padding:15px;
+margin-bottom:15px;
+border-radius:6px;
+box-shadow:0 2px 5px rgba(0,0,0,0.1);
+}
+
+input,select{
+padding:8px;
+margin:5px;
+}
+
+table{
+width:100%;
+border-collapse:collapse;
+}
+
+table th,table td{
+border:1px solid #ddd;
+padding:8px;
+}
+
+.login{
+max-width:320px;
+margin:120px auto;
+background:white;
+padding:20px;
+border-radius:6px;
+box-shadow:0 3px 10px rgba(0,0,0,0.2);
+}
+
+.mobileCard{
+display:inline-block;
+width:200px;
+background:white;
+padding:15px;
+margin:10px;
+border-radius:10px;
+box-shadow:0 2px 5px rgba(0,0,0,0.1);
+}
+
+.map{
+height:300px;
+background:#e0f7fa;
+display:flex;
+align-items:center;
+justify-content:center;
+font-size:18px;
+}
+
+</style>
+</head>
+
+<body>
+
+<header>NGO Super Platform V2</header>
+
+<div id="loginPage" class="login">
+
+<h3>Login</h3>
+
+<input id="email" placeholder="Email"><br>
+<input id="password" type="password" placeholder="Password"><br><br>
+
+<button onclick="login()">Login</button>
+
+</div>
+
+<div id="app" style="display:none">
+
+<div class="container">
+
+<div class="sidebar">
+
+<button onclick="show('dashboard')">Dashboard</button>
+<button onclick="show('donations')">Donations</button>
+<button onclick="show('beneficiaries')">Beneficiaries</button>
+<button onclick="show('aid')">Aid Distribution</button>
+<button onclick="show('grants')">Grants</button>
+<button onclick="show('field')">Field Reports</button>
+<button onclick="show('map')">Beneficiary Map</button>
+<button onclick="show('reports')">PDF Reports</button>
+
+<button onclick="logout()">Logout</button>
+
+</div>
+
+<div class="main">
+
+<!-- DASHBOARD -->
+
+<div id="dashboard">
+
+<div class="card">
+
+<h3>Analytics Dashboard</h3>
+
+<canvas id="chart" height="120"></canvas>
+
+</div>
+
+</div>
+
+<!-- DONATIONS -->
+
+<div id="donations" style="display:none">
+
+<div class="card">
+
+<h3>Add Donation</h3>
+
+<input id="donor" placeholder="Donor Name">
+<input id="amount" placeholder="Amount">
+<button onclick="addDonation()">Save</button>
+
+</div>
+
+<div class="card">
+
+<table id="donationTable"></table>
+
+</div>
+
+</div>
+
+<!-- BENEFICIARIES -->
+
+<div id="beneficiaries" style="display:none">
+
+<div class="card">
+
+<h3>Add Beneficiary</h3>
+
+<input id="bname" placeholder="Name">
+<input id="blocation" placeholder="Location">
+<button onclick="addBeneficiary()">Add</button>
+
+</div>
+
+<div class="card">
+
+<table id="beneficiaryTable"></table>
+
+</div>
+
+</div>
+
+<!-- AID -->
+
+<div id="aid" style="display:none">
+
+<div class="card">
+
+<h3>Distribute Aid</h3>
+
+<input id="aidname" placeholder="Beneficiary">
+<input id="aiditem" placeholder="Aid Item">
+<input id="aidqty" placeholder="Quantity">
+
+<button onclick="addAid()">Record</button>
+
+</div>
+
+<div class="card">
+
+<table id="aidTable"></table>
+
+</div>
+
+</div>
+
+<!-- GRANTS -->
+
+<div id="grants" style="display:none">
+
+<div class="card">
+
+<h3>Add Grant</h3>
+
+<input id="grantname" placeholder="Grant Name">
+<input id="grantamount" placeholder="Amount">
+
+<button onclick="addGrant()">Save</button>
+
+</div>
+
+<div class="card">
+
+<table id="grantTable"></table>
+
+</div>
+
+</div>
+
+<!-- FIELD -->
+
+<div id="field" style="display:none">
+
+<div class="card">
+
+<h3>Field Activity Report</h3>
+
+<input id="fieldlocation" placeholder="Location">
+<input id="fieldactivity" placeholder="Activity">
+
+<button onclick="addField()">Submit</button>
+
+</div>
+
+<div class="card">
+
+<table id="fieldTable"></table>
+
+</div>
+
+</div>
+
+<!-- MAP -->
+
+<div id="map" style="display:none">
+
+<div class="card">
+
+<h3>Beneficiary Map</h3>
+
+<div class="map">Map Visualization (Prototype)</div>
+
+</div>
+
+</div>
+
+<!-- REPORTS -->
+
+<div id="reports" style="display:none">
+
+<div class="card">
+
+<h3>Generate PDF Report</h3>
+
+<button onclick="generatePDF()">Download Report</button>
+
+</div>
+
+</div>
+
+</div>
+</div>
+</div>
+
+<script>
+
+const users=[
+{email:"admin@ngo.org",pass:"admin123",role:"Admin"},
+{email:"finance@ngo.org",pass:"finance123",role:"Finance"},
+{email:"field@ngo.org",pass:"field123",role:"Field"},
+{email:"vol@ngo.org",pass:"vol123",role:"Volunteer"}
+]
+
+function init(){
+
+["donations","beneficiaries","aid","grants","field"].forEach(x=>{
+if(!localStorage[x]) localStorage[x]="[]"
+})
+
+}
+
+init()
+
+function login(){
+
+let email=document.getElementById("email").value
+let pass=document.getElementById("password").value
+
+let u=users.find(x=>x.email==email && x.pass==pass)
+
+if(!u){
+alert("Invalid login")
+return
+}
+
+localStorage.role=u.role
+
+document.getElementById("loginPage").style.display="none"
+document.getElementById("app").style.display="block"
+
+render()
+
+}
+
+function logout(){
+
+location.reload()
+
+}
+
+function show(id){
+
+document.querySelectorAll(".main > div").forEach(x=>x.style.display="none")
+
+document.getElementById(id).style.display="block"
+
+}
+
+function render(){
+
+renderDonations()
+renderBeneficiaries()
+renderAid()
+renderGrants()
+renderField()
+renderDashboard()
+
+}
+
+function renderDashboard(){
+
+let donations=JSON.parse(localStorage.donations).length
+let beneficiaries=JSON.parse(localStorage.beneficiaries).length
+let aid=JSON.parse(localStorage.aid).length
+
+new Chart(document.getElementById("chart"),{
+type:"bar",
+data:{
+labels:["Donations","Beneficiaries","Aid"],
+datasets:[{data:[donations,beneficiaries,aid]}]
+}
+})
+
+}
+
+function addDonation(){
+
+let arr=JSON.parse(localStorage.donations)
+
+arr.push({
+donor:donor.value,
+amount:amount.value
+})
+
+localStorage.donations=JSON.stringify(arr)
+
+renderDonations()
+
+}
+
+function renderDonations(){
+
+let arr=JSON.parse(localStorage.donations)
+
+let html="<tr><th>Donor</th><th>Amount</th></tr>"
+
+arr.forEach(x=>{
+html+=`<tr><td>${x.donor}</td><td>${x.amount}</td></tr>`
+})
+
+donationTable.innerHTML=html
+
+}
+
+function addBeneficiary(){
+
+let arr=JSON.parse(localStorage.beneficiaries)
+
+arr.push({
+name:bname.value,
+location:blocation.value
+})
+
+localStorage.beneficiaries=JSON.stringify(arr)
+
+renderBeneficiaries()
+
+}
+
+function renderBeneficiaries(){
+
+let arr=JSON.parse(localStorage.beneficiaries)
+
+let html="<tr><th>Name</th><th>Location</th></tr>"
+
+arr.forEach(x=>{
+html+=`<tr><td>${x.name}</td><td>${x.location}</td></tr>`
+})
+
+beneficiaryTable.innerHTML=html
+
+}
+
+function addAid(){
+
+let arr=JSON.parse(localStorage.aid)
+
+arr.push({
+name:aidname.value,
+item:aiditem.value,
+qty:aidqty.value
+})
+
+localStorage.aid=JSON.stringify(arr)
+
+renderAid()
+
+}
+
+function renderAid(){
+
+let arr=JSON.parse(localStorage.aid)
+
+let html="<tr><th>Beneficiary</th><th>Item</th><th>Qty</th></tr>"
+
+arr.forEach(x=>{
+html+=`<tr><td>${x.name}</td><td>${x.item}</td><td>${x.qty}</td></tr>`
+})
+
+aidTable.innerHTML=html
+
+}
+
+function addGrant(){
+
+let arr=JSON.parse(localStorage.grants)
+
+arr.push({
+name:grantname.value,
+amount:grantamount.value
+})
+
+localStorage.grants=JSON.stringify(arr)
+
+renderGrants()
+
+}
+
+function renderGrants(){
+
+let arr=JSON.parse(localStorage.grants)
+
+let html="<tr><th>Grant</th><th>Amount</th></tr>"
+
+arr.forEach(x=>{
+html+=`<tr><td>${x.name}</td><td>${x.amount}</td></tr>`
+})
+
+grantTable.innerHTML=html
+
+}
+
+function addField(){
+
+let arr=JSON.parse(localStorage.field)
+
+arr.push({
+location:fieldlocation.value,
+activity:fieldactivity.value
+})
+
+localStorage.field=JSON.stringify(arr)
+
+renderField()
+
+}
+
+function renderField(){
+
+let arr=JSON.parse(localStorage.field)
+
+let html="<tr><th>Location</th><th>Activity</th></tr>"
+
+arr.forEach(x=>{
+html+=`<tr><td>${x.location}</td><td>${x.activity}</td></tr>`
+})
+
+fieldTable.innerHTML=html
+
+}
+
+function generatePDF(){
+
+let text="NGO REPORT\n\n"
+
+JSON.parse(localStorage.donations).forEach(d=>{
+text+=`Donation: ${d.donor} - ${d.amount}\n`
+})
+
+let blob=new Blob([text],{type:"text/plain"})
+
+let a=document.createElement("a")
+a.href=URL.createObjectURL(blob)
+a.download="ngo_report.txt"
+a.click()
+
+}
+
+</script>
+
+</body>
+</html>
